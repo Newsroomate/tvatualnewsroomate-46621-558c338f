@@ -171,7 +171,8 @@ export const upsertContato = async (
         nome,
         telefone,
         email,
-        created_by: userId || null,
+        // Sem userId, o banco preenche created_by com o usuário logado.
+        ...(userId ? { created_by: userId } : {}),
       });
 
     if (error && error.code !== "23505") {
