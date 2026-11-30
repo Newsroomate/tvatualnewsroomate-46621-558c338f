@@ -2,6 +2,7 @@
 
 - [x] Identificar a falha de configuração do pacote antigo.
 - [x] Criar a fila de comandos e o status do Bridge por telejornal.
-- [ ] Disponibilizar o serviço e o ZIP configurado.
-- [ ] Integrar os comandos, testes e leituras do vMix ao Bridge.
-- [ ] Validar o fluxo e salvar as alterações.
+- [x] Disponibilizar o serviço e o ZIP configurado.
+- [x] Integrar os comandos, testes e leituras do vMix ao Bridge.
+- [x] Validar o ZIP e a ida e volta do serviço com registros temporários; salvar as alterações.
+- [ ] Conferir o download dentro de um telejornal e o vMix real — depende de sessão de usuário e do computador da emissora.
