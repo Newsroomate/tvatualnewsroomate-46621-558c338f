@@ -1232,8 +1232,58 @@ export type Database = {
           },
         ]
       }
+      vmix_commands: {
+        Row: {
+          action: string
+          created_at: string
+          created_by: string | null
+          executed_at: string | null
+          id: string
+          result: Json | null
+          status: string
+          telejornal_id: string
+          urls: Json
+        }
+        Insert: {
+          action: string
+          created_at?: string
+          created_by?: string | null
+          executed_at?: string | null
+          id?: string
+          result?: Json | null
+          status?: string
+          telejornal_id: string
+          urls?: Json
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          created_by?: string | null
+          executed_at?: string | null
+          id?: string
+          result?: Json | null
+          status?: string
+          telejornal_id?: string
+          urls?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vmix_commands_telejornal_id_fkey"
+            columns: ["telejornal_id"]
+            isOneToOne: false
+            referencedRelation: "telejornais"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vmix_settings: {
         Row: {
+          bridge_info: Json | null
+          bridge_last_seen: string | null
+          bridge_latency_ms: number | null
+          bridge_token: string
+          bridge_vmix_ok: boolean | null
+          connection_mode: string
           created_at: string | null
           gc_field_mappings: Json
           id: string
@@ -1249,6 +1299,12 @@ export type Database = {
           vmix_port: number
         }
         Insert: {
+          bridge_info?: Json | null
+          bridge_last_seen?: string | null
+          bridge_latency_ms?: number | null
+          bridge_token?: string
+          bridge_vmix_ok?: boolean | null
+          connection_mode?: string
           created_at?: string | null
           gc_field_mappings?: Json
           id?: string
@@ -1264,6 +1320,12 @@ export type Database = {
           vmix_port?: number
         }
         Update: {
+          bridge_info?: Json | null
+          bridge_last_seen?: string | null
+          bridge_latency_ms?: number | null
+          bridge_token?: string
+          bridge_vmix_ok?: boolean | null
+          connection_mode?: string
           created_at?: string | null
           gc_field_mappings?: Json
           id?: string
