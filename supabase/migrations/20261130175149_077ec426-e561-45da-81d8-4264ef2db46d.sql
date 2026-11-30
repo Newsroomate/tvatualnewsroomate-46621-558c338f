@@ -1,0 +1,1 @@
+CREATE INDEX IF NOT EXISTS vmix_commands_created_by_idx ON public.vmix_commands (created_by);

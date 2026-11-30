@@ -4,13 +4,14 @@ import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Loader2, Stethoscope, CheckCircle2, XCircle, AlertTriangle, Info } from 'lucide-react';
 import { runVmixDiagnostics } from '@/services/vmix-api';
-import { VmixDiagnosticsResult } from '@/types/vmix';
+import { VmixDiagnosticsResult, VmixSettings } from '@/types/vmix';
 
 interface VmixDiagnosticsPanelProps {
   host: string;
   port: number;
   inputName: string;
   overlayNumber: number;
+  settings?: VmixSettings;
 }
 
 type CheckStatus = 'ok' | 'fail' | 'warn';
@@ -21,7 +22,7 @@ const StatusIcon = ({ status }: { status: CheckStatus }) => {
   return <XCircle className="h-4 w-4 text-destructive shrink-0" />;
 };
 
-export const VmixDiagnosticsPanel = ({ host, port, inputName, overlayNumber }: VmixDiagnosticsPanelProps) => {
+export const VmixDiagnosticsPanel = ({ host, port, inputName, overlayNumber, settings }: VmixDiagnosticsPanelProps) => {
   const [isRunning, setIsRunning] = useState(false);
   const [result, setResult] = useState<VmixDiagnosticsResult | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -30,7 +31,7 @@ export const VmixDiagnosticsPanel = ({ host, port, inputName, overlayNumber }: V
     setIsRunning(true);
     setFailed(null);
     try {
-      const data = await runVmixDiagnostics(host, port, inputName, overlayNumber);
+      const data = await runVmixDiagnostics(host, port, inputName, overlayNumber, settings);
       setResult(data);
     } catch (error) {
       setResult(null);
@@ -75,7 +76,7 @@ export const VmixDiagnosticsPanel = ({ host, port, inputName, overlayNumber }: V
       });
     }
 
-    if (result.private_host) {
+    if (result.private_host && settings?.connection_mode !== 'bridge') {
       checks.push({
         label: 'Endereço acessível pela internet',
         detail: 'O endereço informado é de rede interna e só funciona dentro da emissora.',
@@ -136,7 +137,7 @@ export const VmixDiagnosticsPanel = ({ host, port, inputName, overlayNumber }: V
         </div>
       )}
 
-      {result?.private_host && (
+      {result?.private_host && settings?.connection_mode !== 'bridge' && (
         <Alert>
           <Info className="h-4 w-4" />
           <AlertTitle className="text-xs">Esse endereço é só da rede interna</AlertTitle>

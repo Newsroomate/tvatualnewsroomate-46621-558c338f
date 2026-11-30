@@ -101,7 +101,7 @@ export const useVmixRundownSync = ({
     runningRef.current = true;
 
     try {
-      const state = await fetchVmixState(settings.vmix_host, settings.vmix_port);
+      const state = await fetchVmixState(settings.vmix_host, settings.vmix_port, settings);
       setLastSyncAt(new Date());
       setIsReachable(!!state.reachable);
 
@@ -252,7 +252,7 @@ export const useVmixRundownSync = ({
       }
       runningRef.current = false;
     }
-  }, [findMateria, queryClient, settings.vmix_host, settings.vmix_port, telejornalId]);
+  }, [findMateria, queryClient, settings, telejornalId]);
 
   useEffect(() => {
     if (!enabled) {

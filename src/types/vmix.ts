@@ -1,3 +1,5 @@
+import { Json } from '@/integrations/supabase/types';
+
 export type MessageStatus = 'pending' | 'approved' | 'on_air' | 'used' | 'rejected';
 
 export interface ViewerMessage {
@@ -29,6 +31,12 @@ export interface VmixSettings {
   photo_field: string;
   overlay_number: number;
   is_active: boolean | null;
+  connection_mode?: 'cloud' | 'bridge';
+  bridge_token?: string | null;
+  bridge_last_seen?: string | null;
+  bridge_vmix_ok?: boolean | null;
+  bridge_latency_ms?: number | null;
+  bridge_info?: Json | null;
   created_at: string | null;
   updated_at: string | null;
 }
@@ -58,6 +66,8 @@ export interface VmixCommand {
 export interface VmixResponse {
   success: boolean;
   message: string;
+  latency_ms?: number;
+  data?: string;
 }
 
 export type VmixLinkType = 'input' | 'playlist' | 'preset';

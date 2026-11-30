@@ -20,7 +20,8 @@ const DEFAULT_SETTINGS: Omit<VmixSettings, 'id' | 'telejornal_id' | 'created_at'
   message_field: 'Mensagem',
   photo_field: 'Foto',
   overlay_number: 1,
-  is_active: true
+  is_active: true,
+  connection_mode: 'cloud'
 };
 
 export const useVmixSettings = ({ telejornalId, healthCheckInterval = 0 }: UseVmixSettingsProps = {}) => {
@@ -84,7 +85,7 @@ export const useVmixSettings = ({ telejornalId, healthCheckInterval = 0 }: UseVm
 
     try {
       setIsTesting(true);
-      const result = await testVmixConnection(host, port);
+      const result = await testVmixConnection(host, port, settings ?? undefined);
       const status = result.success ? 'connected' : 'disconnected';
       setConnectionStatus(status);
       setLastHealthCheck(new Date());
@@ -97,7 +98,7 @@ export const useVmixSettings = ({ telejornalId, healthCheckInterval = 0 }: UseVm
     } finally {
       setIsTesting(false);
     }
-  }, [settings?.vmix_host, settings?.vmix_port]);
+  }, [settings]);
 
   // Periodic health check
   useEffect(() => {
@@ -107,7 +108,7 @@ export const useVmixSettings = ({ telejornalId, healthCheckInterval = 0 }: UseVm
       const host = settings?.vmix_host || DEFAULT_SETTINGS.vmix_host;
       const port = settings?.vmix_port || DEFAULT_SETTINGS.vmix_port;
       try {
-        const result = await testVmixConnection(host, port);
+        const result = await testVmixConnection(host, port, settings ?? undefined);
         setConnectionStatus(result.success ? 'connected' : 'disconnected');
         setLastHealthCheck(new Date());
       } catch {
@@ -120,7 +121,7 @@ export const useVmixSettings = ({ telejornalId, healthCheckInterval = 0 }: UseVm
     return () => {
       if (healthCheckRef.current) clearInterval(healthCheckRef.current);
     };
-  }, [healthCheckInterval, settings?.vmix_host, settings?.vmix_port]);
+  }, [healthCheckInterval, settings]);
 
   // Stabilized effective settings with useMemo
   const effectiveSettings: VmixSettings = useMemo(() => {

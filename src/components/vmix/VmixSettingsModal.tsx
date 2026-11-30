@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Settings, Wifi, WifiOff, Loader2, Save, TestTube } from 'lucide-react';
@@ -13,6 +14,8 @@ import { PacoteGraficoTab } from './PacoteGraficoTab';
 import { VmixDiagnosticsPanel } from './VmixDiagnosticsPanel';
 import { VmixTriggerLogPanel } from './VmixTriggerLogPanel';
 import { VmixBridgeDownload } from './VmixBridgeDownload';
+import { downloadVmixBridgePackage } from '@/utils/vmix-bridge-package';
+import { isBridgeOnline } from '@/services/vmix-bridge';
 
 interface VmixSettingsModalProps {
   isOpen: boolean;
@@ -28,10 +31,14 @@ export const VmixSettingsModal = ({ isOpen, onClose, telejornalId }: VmixSetting
     isTesting,
     connectionStatus,
     saveSettings, 
-    testConnection 
+    testConnection,
+    refresh
   } = useVmixSettings({ telejornalId });
 
+  const [isBridgeDownloading, setIsBridgeDownloading] = useState(false);
+
   const [formData, setFormData] = useState({
+    connection_mode: 'cloud' as 'cloud' | 'bridge',
     vmix_host: '192.168.0.2',
     vmix_port: 8088,
     title_input_name: 'TarjaZAP',
@@ -46,6 +53,7 @@ export const VmixSettingsModal = ({ isOpen, onClose, telejornalId }: VmixSetting
   useEffect(() => {
     if (settingsId && settings) {
       setFormData({
+        connection_mode: settings.connection_mode || 'cloud',
         vmix_host: settings.vmix_host,
         vmix_port: settings.vmix_port,
         title_input_name: settings.title_input_name,
@@ -73,6 +81,41 @@ export const VmixSettingsModal = ({ isOpen, onClose, telejornalId }: VmixSetting
     }
   };
 
+  useEffect(() => {
+    if (!isOpen || settings.connection_mode !== 'bridge') return;
+    const interval = setInterval(() => {
+      void refresh();
+    }, 5000);
+    return () => clearInterval(interval);
+  }, [isOpen, settings.connection_mode, refresh]);
+
+  const handleBridgeDownload = async () => {
+    if (!telejornalId) return;
+    setIsBridgeDownloading(true);
+    try {
+      const saved = await saveSettings({ ...formData, connection_mode: 'bridge' });
+      if (!saved?.bridge_token) throw new Error('Não foi possível gerar a chave exclusiva deste telejornal');
+      setFormData((previous) => ({ ...previous, connection_mode: 'bridge' }));
+      await downloadVmixBridgePackage({
+        settings: saved,
+        vmixHost: formData.vmix_host,
+        vmixPort: formData.vmix_port,
+      });
+      toast({
+        title: 'Pacote configurado baixado',
+        description: 'Extraia o ZIP no computador do vMix e abra iniciar-bridge.cmd.',
+      });
+    } catch (error) {
+      toast({
+        title: 'Não foi possível preparar o Bridge',
+        description: error instanceof Error ? error.message : 'Confira sua permissão para editar este telejornal.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsBridgeDownloading(false);
+    }
+  };
+
   const handleTest = async () => {
     try {
       const result = await testConnection();
@@ -91,6 +134,17 @@ export const VmixSettingsModal = ({ isOpen, onClose, telejornalId }: VmixSetting
   };
 
   const getConnectionBadge = () => {
+    if (settings.connection_mode === 'bridge') {
+      if (!isBridgeOnline(settings)) return <Badge variant="destructive">Bridge offline</Badge>;
+      if (!settings.bridge_vmix_ok) return <Badge variant="secondary">Bridge online · vMix não encontrado</Badge>;
+      return (
+        <Badge>
+          <Wifi className="h-3 w-3 mr-1" />
+          Bridge e vMix conectados
+        </Badge>
+      );
+    }
+
     switch (connectionStatus) {
       case 'connected':
         return (
@@ -134,7 +188,12 @@ export const VmixSettingsModal = ({ isOpen, onClose, telejornalId }: VmixSetting
 
           <TabsContent value="geral" className="mt-4">
             <div className="mb-4">
-              <VmixBridgeDownload />
+              <VmixBridgeDownload
+                telejornalId={telejornalId}
+                settings={settings}
+                isDownloading={isBridgeDownloading}
+                onDownload={handleBridgeDownload}
+              />
             </div>
 
         {isLoading ? (
@@ -147,6 +206,27 @@ export const VmixSettingsModal = ({ isOpen, onClose, telejornalId }: VmixSetting
             <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
               <span className="text-sm font-medium">Status da Conexão</span>
               {getConnectionBadge()}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="connection_mode">Modo de conexão</Label>
+              <Select
+                value={formData.connection_mode}
+                onValueChange={(value: 'cloud' | 'bridge') => setFormData((previous) => ({ ...previous, connection_mode: value }))}
+              >
+                <SelectTrigger id="connection_mode">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="bridge">NewsRooMate Bridge (recomendado)</SelectItem>
+                  <SelectItem value="cloud">Pela nuvem (vMix acessível pela internet)</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">
+                {formData.connection_mode === 'bridge'
+                  ? 'Os comandos passam pelo programa instalado no computador do vMix.'
+                  : 'O endereço do vMix precisa ser acessível diretamente pela internet.'}
+              </p>
             </div>
 
             {/* Host and Port */}
@@ -246,6 +326,7 @@ export const VmixSettingsModal = ({ isOpen, onClose, telejornalId }: VmixSetting
               port={formData.vmix_port}
               inputName={formData.title_input_name}
               overlayNumber={formData.overlay_number}
+              settings={{ ...settings, ...formData }}
             />
 
             {/* Actions */}

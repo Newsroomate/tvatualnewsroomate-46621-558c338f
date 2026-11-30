@@ -19,7 +19,7 @@ export const VmixConnectionMonitor = ({ currentTelejornal, intervalMs = 30000 }:
       try {
         const settings: any = await fetchVmixSettings(currentTelejornal.id);
         if (!settings) { setOnline(null); return; }
-        const res = await testVmixConnection(settings.vmix_host, settings.vmix_port);
+        const res = await testVmixConnection(settings.vmix_host, settings.vmix_port, settings);
         if (mounted) setOnline(!!res?.success);
       } catch {
         if (mounted) setOnline(false);

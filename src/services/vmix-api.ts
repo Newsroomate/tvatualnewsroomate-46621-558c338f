@@ -1,14 +1,17 @@
 import { supabase } from '@/integrations/supabase/client';
 import { VmixCommand, VmixResponse, VmixSettings, ViewerMessage, VmixStateResult, VmixDiagnosticsResult, VmixLinkType } from '@/types/vmix';
+import { sendVmixCommandViaBridge } from '@/services/vmix-bridge';
+import { parseVmixStateXml } from '@/utils/vmix-state-parser';
 
 const VMIX_FUNCTION_URL = 'https://rigluylhplrrlfkssrur.supabase.co/functions/v1/vmix-control';
 
-async function callVmixFunction(command: VmixCommand): Promise<VmixResponse> {
-  const { data: { session } } = await supabase.auth.getSession();
-  
-  if (!session?.access_token) {
-    throw new Error('Usuário não autenticado');
+async function callVmixFunction(command: VmixCommand, settings?: VmixSettings): Promise<VmixResponse> {
+  if (settings?.connection_mode === 'bridge') {
+    return sendVmixCommandViaBridge(settings, command);
   }
+
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session?.access_token) throw new Error('Usuário não autenticado');
 
   const response = await fetch(VMIX_FUNCTION_URL, {
     method: 'POST',
@@ -20,8 +23,8 @@ async function callVmixFunction(command: VmixCommand): Promise<VmixResponse> {
   });
 
   if (!response.ok) {
-    const error = await response.json();
-    throw new Error(error.message || 'Erro ao comunicar com vMix');
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.message || error.error || 'Erro ao comunicar com vMix');
   }
 
   return response.json();
@@ -29,20 +32,17 @@ async function callVmixFunction(command: VmixCommand): Promise<VmixResponse> {
 
 export const testVmixConnection = async (
   host: string = '192.168.0.2',
-  port: number = 8088
+  port: number = 8088,
+  settings?: VmixSettings,
 ): Promise<VmixResponse> => {
-  return callVmixFunction({
-    action: 'test_connection',
-    vmix_host: host,
-    vmix_port: port
-  });
+  return callVmixFunction({ action: 'test_connection', vmix_host: host, vmix_port: port }, settings);
 };
 
 export const sendMessageToAir = async (
   message: ViewerMessage,
   settings: VmixSettings
 ): Promise<VmixResponse> => {
-  return callVmixFunction({
+  const result = await callVmixFunction({
     action: 'send_to_air',
     vmix_host: settings.vmix_host,
     vmix_port: settings.vmix_port,
@@ -59,20 +59,33 @@ export const sendMessageToAir = async (
       message: settings.message_field,
       photo: settings.photo_field
     }
-  });
+  }, settings);
+
+  if (settings.connection_mode === 'bridge' && result.success) {
+    await supabase.from('viewer_messages').update({
+      status: 'on_air',
+      sent_to_vmix_at: new Date().toISOString(),
+    }).eq('id', message.id);
+  }
+  return result;
 };
 
 export const removeFromAir = async (
   settings: VmixSettings,
   messageId?: string
 ): Promise<VmixResponse> => {
-  return callVmixFunction({
+  const result = await callVmixFunction({
     action: 'remove_from_air',
     vmix_host: settings.vmix_host,
     vmix_port: settings.vmix_port,
     overlay_number: settings.overlay_number,
     message_id: messageId
-  });
+  }, settings);
+
+  if (settings.connection_mode === 'bridge' && result.success && messageId) {
+    await supabase.from('viewer_messages').update({ status: 'used' }).eq('id', messageId);
+  }
+  return result;
 };
 
 export const updateVmixText = async (
@@ -87,7 +100,7 @@ export const updateVmixText = async (
     input_name: settings.title_input_name,
     field_name: fieldName,
     value
-  });
+  }, settings);
 };
 
 export const updateVmixImage = async (
@@ -102,7 +115,7 @@ export const updateVmixImage = async (
     input_name: settings.title_input_name,
     field_name: fieldName,
     value: imageUrl
-  });
+  }, settings);
 };
 
 // VmixSettings CRUD
@@ -117,7 +130,6 @@ export const fetchVmixSettings = async (telejornalId: string): Promise<VmixSetti
     console.error('Error fetching vmix settings:', error);
     throw error;
   }
-
   return data as VmixSettings | null;
 };
 
@@ -136,16 +148,16 @@ export const createVmixSettings = async (
       message_field: settings.message_field || 'Mensagem',
       photo_field: settings.photo_field || 'Foto',
       overlay_number: settings.overlay_number || 1,
-      is_active: settings.is_active ?? true
+      is_active: settings.is_active ?? true,
+      connection_mode: settings.connection_mode || 'cloud',
     })
     .select()
-    .single();
+    .maybeSingle();
 
-  if (error) {
+  if (error || !data) {
     console.error('Error creating vmix settings:', error);
-    throw error;
+    throw error || new Error('Não foi possível criar as configurações do vMix');
   }
-
   return data as VmixSettings;
 };
 
@@ -158,20 +170,28 @@ export const updateVmixSettings = async (
     .update(updates)
     .eq('id', settingsId)
     .select()
-    .single();
+    .maybeSingle();
 
-  if (error) {
+  if (error || !data) {
     console.error('Error updating vmix settings:', error);
-    throw error;
+    throw error || new Error('Não foi possível atualizar as configurações do vMix');
   }
-
   return data as VmixSettings;
 };
 
 export const fetchVmixState = async (
   host: string,
-  port: number
+  port: number,
+  settings?: VmixSettings,
 ): Promise<VmixStateResult> => {
+  if (settings?.connection_mode === 'bridge') {
+    const result = await callVmixFunction({ action: 'get_state', vmix_host: host, vmix_port: port }, settings);
+    if (!result.data) {
+      return { reachable: false, message: 'O Bridge não retornou o estado do vMix', latency_ms: result.latency_ms };
+    }
+    return parseVmixStateXml(result.data, result.latency_ms);
+  }
+
   return callVmixFunction({
     action: 'get_state',
     vmix_host: host,
@@ -190,19 +210,20 @@ export const triggerVmixLink = async (
     vmix_port: settings.vmix_port,
     link_type: linkType,
     value: target,
-  } as VmixCommand) as Promise<VmixResponse & { error?: string }>;
+  } as VmixCommand, settings) as Promise<VmixResponse & { error?: string }>;
 };
 
 export const runVmixDiagnostics = async (
   host: string,
   port: number,
   inputName: string,
-  overlayNumber: number
+  overlayNumber: number,
+  settings?: VmixSettings,
 ): Promise<VmixDiagnosticsResult> => {
-  const state = await fetchVmixState(host, port);
+  const state = await fetchVmixState(host, port, settings);
   const privateHost = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|127\.|localhost)/i.test(host.trim());
   const inputFound = (state.inputs || []).some(
-    (i) => (i.title || '').trim().toLowerCase() === (inputName || '').trim().toLowerCase()
+    (input) => (input.title || '').trim().toLowerCase() === (inputName || '').trim().toLowerCase()
   );
   const overlays = state.overlays || [];
   return {
@@ -214,6 +235,6 @@ export const runVmixDiagnostics = async (
     input_found: inputFound,
     overlay_available: overlays.length === 0 ? overlayNumber >= 1 && overlayNumber <= 4 : overlays.includes(overlayNumber),
     private_host: privateHost,
-    inputs: (state.inputs || []).map((i) => i.title),
+    inputs: (state.inputs || []).map((input) => input.title),
   };
 };

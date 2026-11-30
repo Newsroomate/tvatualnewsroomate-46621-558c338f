@@ -67,7 +67,7 @@ export const VmixRundownLinkPanel = ({ isOpen, onClose, telejornal, blocks }: Vm
   const loadState = useCallback(async () => {
     setIsLoadingState(true);
     try {
-      const state = await fetchVmixState(settings.vmix_host, settings.vmix_port);
+      const state = await fetchVmixState(settings.vmix_host, settings.vmix_port, settings);
       setReachable(!!state.reachable);
       setInputs(state.inputs || []);
       setPlaylists(state.playlists || []);
@@ -78,7 +78,7 @@ export const VmixRundownLinkPanel = ({ isOpen, onClose, telejornal, blocks }: Vm
     } finally {
       setIsLoadingState(false);
     }
-  }, [settings.vmix_host, settings.vmix_port]);
+  }, [settings]);
 
   useEffect(() => {
     if (isOpen) loadState();

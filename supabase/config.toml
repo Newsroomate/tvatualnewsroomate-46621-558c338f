@@ -9,5 +9,8 @@ verify_jwt = false
 [functions.vmix-control]
 verify_jwt = false
 
+[functions.vmix-bridge]
+verify_jwt = false
+
 [functions.generate-linha-fina]
 verify_jwt = false
