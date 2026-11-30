@@ -1,0 +1,28 @@
+NEWSROOMATE BRIDGE — PACOTE DE INSTALAÇÃO
+
+Este pacote utiliza o mesmo protocolo do Bridge da TV Conquista.
+Não contém tokens, senhas ou dados de outro projeto.
+
+IMPORTANTE PARA A TV ATUAL
+A conexão Bridge ainda não está habilitada no NewsRooMate da TV Atual.
+O download deste pacote NÃO ativa a conexão. A configuração atual do vMix
+continua funcionando como antes. É necessário habilitar o serviço Bridge
+no sistema e gerar um token deste telejornal antes de executar este pacote.
+Não use URL ou token de outro projeto.
+
+INSTALAÇÃO NO COMPUTADOR DO VMIX
+1. Instale Node.js 18 ou superior: https://nodejs.org
+2. Extraia este ZIP em uma pasta.
+3. No vMix, habilite Settings > Web Controller (porta 8088).
+4. Após a habilitação do serviço, abra o Prompt de Comando na pasta e
+   configure os valores fornecidos pelo administrador deste sistema:
+
+   set NEWSROOMATE_BRIDGE_URL=URL_HTTPS_DO_SERVICO_VMIX_BRIDGE
+   set NEWSROOMATE_API_KEY=CHAVE_PUBLICAVEL_DO_PROJETO
+   set NEWSROOMATE_BRIDGE_TOKEN=TOKEN_DO_TELEJORNAL
+   set VMIX_URL=http://127.0.0.1:8088
+   iniciar-bridge.cmd
+
+Mantenha a janela aberta durante o jornal. Para encerrar, pressione Ctrl+C.
+O Bridge só faz conexões de saída; não é necessário abrir portas na internet.
+Não compartilhe o token nem publique arquivos que o contenham.

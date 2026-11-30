@@ -12,6 +12,7 @@ import { toast } from '@/hooks/use-toast';
 import { PacoteGraficoTab } from './PacoteGraficoTab';
 import { VmixDiagnosticsPanel } from './VmixDiagnosticsPanel';
 import { VmixTriggerLogPanel } from './VmixTriggerLogPanel';
+import { VmixBridgeDownload } from './VmixBridgeDownload';
 
 interface VmixSettingsModalProps {
   isOpen: boolean;
@@ -132,7 +133,9 @@ export const VmixSettingsModal = ({ isOpen, onClose, telejornalId }: VmixSetting
           </TabsList>
 
           <TabsContent value="geral" className="mt-4">
-
+            <div className="mb-4">
+              <VmixBridgeDownload />
+            </div>
 
         {isLoading ? (
           <div className="flex items-center justify-center py-8">
