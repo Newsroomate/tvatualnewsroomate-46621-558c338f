@@ -21,6 +21,7 @@ interface EditorTabProps {
   onClose: () => void;
   isSaving: boolean;
   disabled?: boolean;
+  telejornalId?: string | null;
 }
 
 export const EditorTab = ({ 
@@ -31,7 +32,8 @@ export const EditorTab = ({
   onSave, 
   onClose, 
   isSaving,
-  disabled = false
+  disabled = false,
+  telejornalId
 }: EditorTabProps) => {
   const { checkPermission } = usePermissionGuard();
 
@@ -88,6 +90,7 @@ export const EditorTab = ({
   return (
     <TabsContent value="editor" className="p-4 space-y-4">
       <EditorFormFields 
+        telejornalId={telejornalId}
         formData={formData} 
         onInputChange={onInputChange}
         onGcsChange={onGcsChange}

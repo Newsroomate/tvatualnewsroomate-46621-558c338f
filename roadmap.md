@@ -1,5 +1,7 @@
 # Bridge do vMix
 
+- [x] Corrigir a identificação do telejornal no disparo de GC pelo editor compartilhado; testes de resolução e comandos aprovados.
+
 - [x] Identificar a falha de configuração do pacote antigo.
 - [x] Criar a fila de comandos e o status do Bridge por telejornal.
 - [x] Disponibilizar o serviço e o ZIP configurado.

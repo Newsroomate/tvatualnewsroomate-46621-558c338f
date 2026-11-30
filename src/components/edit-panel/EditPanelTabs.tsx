@@ -4,6 +4,9 @@ import { Materia } from "@/types";
 import { GCEntry } from "@/types/gc";
 import { EditorTab } from "./EditorTab";
 import { TeleprompterTab } from "./TeleprompterTab";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { resolveMateriaTelejornal } from "@/services/materia-telejornal";
 
 interface EditPanelTabsProps {
   activeTab: string;
@@ -30,6 +33,20 @@ export const EditPanelTabs = ({
   isSaving,
   disabled = false
 }: EditPanelTabsProps) => {
+  const { data: telejornalId } = useQuery({
+    queryKey: ['materia-telejornal', formData.bloco_id],
+    enabled: Boolean(formData.bloco_id),
+    queryFn: () => resolveMateriaTelejornal(formData.bloco_id, async (blocoId) => {
+      const { data, error } = await supabase
+        .from('blocos')
+        .select('telejornal_id')
+        .eq('id', blocoId)
+        .maybeSingle();
+      if (error) throw error;
+      return data?.telejornal_id ?? null;
+    }),
+  });
+
   return (
     <Tabs value={activeTab} onValueChange={onTabChange} className="w-full">
       <div className="border-b border-gray-200 sticky top-14 bg-white z-10">
@@ -40,6 +57,7 @@ export const EditPanelTabs = ({
       </div>
       
       <EditorTab 
+        telejornalId={telejornalId}
         formData={formData} 
         onInputChange={onInputChange} 
         onTagsChange={onTagsChange} 

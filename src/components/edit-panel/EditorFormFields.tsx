@@ -104,6 +104,7 @@ export const EditorFormFields = ({
             />
           </div>
           <GCListEditor
+            telejornalId={telejornalId}
             formData={formData}
             gcs={Array.isArray(formData.gcs) ? (formData.gcs as GCEntry[]) : []}
             onChange={onGcsChange}
