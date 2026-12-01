@@ -2,6 +2,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { VmixCommand, VmixResponse, VmixSettings, ViewerMessage, VmixStateResult, VmixDiagnosticsResult, VmixLinkType } from '@/types/vmix';
 import { sendVmixCommandViaBridge } from '@/services/vmix-bridge';
 import { parseVmixStateXml } from '@/utils/vmix-state-parser';
+import { buildGcTexts } from '@/services/vmix-url-builder';
 
 const VMIX_FUNCTION_URL = 'https://rigluylhplrrlfkssrur.supabase.co/functions/v1/vmix-control';
 
@@ -116,8 +117,7 @@ export const sendGcToAir = async (
   linha1: string,
   linha2: string,
 ): Promise<VmixResponse> => {
-  const texts = [{ field: mapping.line1Field, value: linha1 || '' }];
-  if (mapping.line2Field) texts.push({ field: mapping.line2Field, value: linha2 || '' });
+  const texts = buildGcTexts(mapping, linha1, linha2);
   const base = {
     vmix_host: settings.vmix_host,
     vmix_port: settings.vmix_port,

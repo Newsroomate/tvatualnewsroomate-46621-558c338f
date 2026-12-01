@@ -178,7 +178,7 @@ Deno.serve(async (req) => {
 
         // Set photo if available
         let photoSuccess = true
-        if (profile_photo_url) {
+        if (profile_photo_url && photoField?.trim()) {
           photoSuccess = await sendVmixCommand(
             vmixHost, vmixPort,
             `Function=SetImage&Input=${encodeURIComponent(inputName)}&SelectedName=${encodeURIComponent(photoField)}&Value=${encodeURIComponent(profile_photo_url)}`

@@ -48,7 +48,8 @@ export function buildVmixQueries(command: VmixCommand): string[] {
           SelectedName: command.field_names.message,
           Value: command.message_data.message_text,
         }));
-        if (command.message_data.profile_photo_url) {
+        // Sem campo de foto configurado, não envia a imagem: o vMix trocaria a arte de fundo da tarja.
+        if (command.message_data.profile_photo_url && command.field_names.photo?.trim()) {
           queries.push(make({
             Function: 'SetImage',
             Input: input,
@@ -73,4 +74,19 @@ export function buildVmixQueries(command: VmixCommand): string[] {
     default:
       return [];
   }
+}
+
+/** Monta os textos do GC; tarja de uma linha só recebe as duas linhas juntas, para nada se perder. */
+export function buildGcTexts(
+  mapping: { line1Field: string; line2Field?: string },
+  linha1: string,
+  linha2: string,
+): { field: string; value: string }[] {
+  if (mapping.line2Field) {
+    return [
+      { field: mapping.line1Field, value: linha1 || '' },
+      { field: mapping.line2Field, value: linha2 || '' },
+    ];
+  }
+  return [{ field: mapping.line1Field, value: [linha1, linha2].map((l) => (l || '').trim()).filter(Boolean).join(' - ') }];
 }

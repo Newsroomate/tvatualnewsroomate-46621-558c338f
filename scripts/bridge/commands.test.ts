@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { buildVmixQueries } from '../../src/services/vmix-url-builder';
+import { buildGcTexts, buildVmixQueries } from '../../src/services/vmix-url-builder';
 
 describe('Comandos encaminhados ao Bridge', () => {
   test('preserva o texto do GC, inclusive o separador e caracteres especiais', () => {
@@ -42,5 +42,22 @@ describe('Comandos encaminhados ao Bridge', () => {
     expect(second.has('Value')).toBe(true);
     expect(second.get('Value')).toBe('');
     expect(queries[2]).toBe('Function=OverlayInput1On&Input=7294a762');
+  });
+
+  test('tarja de uma linha recebe nome e função juntos', () => {
+    expect(buildGcTexts({ line1Field: 'TextBlock1.Text' }, 'MARIA SILVA', 'Repórter'))
+      .toEqual([{ field: 'TextBlock1.Text', value: 'MARIA SILVA - Repórter' }]);
+    expect(buildGcTexts({ line1Field: 'TextBlock1.Text' }, 'MARIA SILVA', ''))
+      .toEqual([{ field: 'TextBlock1.Text', value: 'MARIA SILVA' }]);
+  });
+
+  test('sem campo de foto, a mensagem do WhatsApp não troca a imagem da tarja', () => {
+    const queries = buildVmixQueries({
+      action: 'send_to_air', input_name: 'TARJA WHATSAPP 2.gtzip', overlay_number: 1,
+      message_data: { sender_name: 'José', message_text: 'Olá', profile_photo_url: 'https://x/y.jpg' },
+      field_names: { name: 'TextBlock1.Text', message: 'TextBlock2.Text', photo: '' },
+    });
+    expect(queries.some((q) => q.includes('SetImage'))).toBe(false);
+    expect(queries).toHaveLength(3);
   });
 });
