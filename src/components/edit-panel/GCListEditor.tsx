@@ -5,10 +5,10 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { GCEntry, GCType, GC_TYPES, GC_TYPE_COLORS, newGCEntry } from "@/types/gc";
 import { Materia } from "@/types";
-import { Bookmark, GripVertical, Plus, Send, Trash2, Library, ChevronUp, ChevronDown, Camera, User, Mic, ListChecks } from "lucide-react";
+import { Bookmark, GripVertical, Plus, Send, Trash2, EyeOff, Library, ChevronUp, ChevronDown, Camera, User, Mic, ListChecks } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { searchGCSavedEntries, upsertGCSavedEntry, GCSavedEntry } from "@/services/gc-saved-entries-api";
-import { fetchVmixSettings, updateVmixText } from "@/services/vmix-api";
+import { fetchVmixSettings, removeGcFromAir, sendGcToAir } from "@/services/vmix-api";
 import { toast } from "sonner";
 
 interface GCListEditorProps {
@@ -30,6 +30,7 @@ export const GCListEditor = ({ formData, gcs, onChange, disabled, telejornalId, 
   const [suggestions, setSuggestions] = useState<GCSavedEntry[]>([]);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dragIndexRef = useRef<number | null>(null);
+  const removeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const update = useCallback(
     (next: GCEntry[]) => {
@@ -125,23 +126,40 @@ export const GCListEditor = ({ formData, gcs, onChange, disabled, telejornalId, 
         toast.warning(`Sem mapeamento vMix para o tipo "${entry.tipo}"`);
         return;
       }
-      const baseSettings = { ...settings, title_input_name: map.input };
-      await updateVmixText(baseSettings, map.line1Field, entry.linha1);
-      if (map.line2Field) {
-        await updateVmixText(baseSettings, map.line2Field, entry.linha2 || '');
+      const result = await sendGcToAir(settings, map, entry.linha1, entry.linha2 || '');
+      if (!result.success) {
+        toast.error('O vMix não colocou o GC no ar', { description: result.message });
+        return;
       }
-      toast.success('GC enviado ao vMix');
+      toast.success('GC no ar no vMix');
 
+      if (removeTimerRef.current) clearTimeout(removeTimerRef.current);
       if (autoRemoveSec > 0) {
-        setTimeout(async () => {
-          try {
-            await updateVmixText(baseSettings, map.line1Field, '');
-            if (map.line2Field) await updateVmixText(baseSettings, map.line2Field, '');
-          } catch {}
+        removeTimerRef.current = setTimeout(() => {
+          removeGcFromAir(settings).catch(() => {});
         }, autoRemoveSec * 1000);
       }
     } catch (e: any) {
       toast.error('Erro ao enviar GC', { description: e?.message });
+    }
+  };
+
+  const takeOffAir = async () => {
+    if (!telejornalId) {
+      toast.warning('Telejornal não definido');
+      return;
+    }
+    try {
+      if (removeTimerRef.current) clearTimeout(removeTimerRef.current);
+      const settings: any = await fetchVmixSettings(telejornalId);
+      if (!settings) {
+        toast.warning('Configure o vMix nas configurações do telejornal');
+        return;
+      }
+      await removeGcFromAir(settings);
+      toast.success('GC fora do ar');
+    } catch (e: any) {
+      toast.error('Erro ao tirar o GC do ar', { description: e?.message });
     }
   };
 
@@ -375,6 +393,9 @@ export const GCListEditor = ({ formData, gcs, onChange, disabled, telejornalId, 
               </SelectContent>
             </Select>
           </div>
+          <Button type="button" size="sm" variant="outline" onClick={takeOffAir} disabled={disabled}>
+            <EyeOff className="h-3.5 w-3.5 mr-1" /> Tirar GC do ar
+          </Button>
           <Button type="button" size="sm" onClick={sendAll} disabled={disabled}>
             <Send className="h-3.5 w-3.5 mr-1" /> Enviar todos ao vMix
           </Button>

@@ -42,7 +42,7 @@ export interface VmixSettings {
 }
 
 export interface VmixCommand {
-  action: 'set_text' | 'set_image' | 'overlay_on' | 'overlay_off' | 'send_to_air' | 'remove_from_air' | 'test_connection' | 'get_state' | 'trigger_link';
+  action: 'set_text' | 'set_image' | 'send_gc' | 'overlay_on' | 'overlay_off' | 'send_to_air' | 'remove_from_air' | 'test_connection' | 'get_state' | 'trigger_link';
   link_type?: 'input' | 'playlist' | 'preset';
   vmix_host?: string;
   vmix_port?: number;
@@ -50,6 +50,8 @@ export interface VmixCommand {
   field_name?: string;
   value?: string;
   overlay_number?: number;
+  /** Campos de texto preenchidos antes de a tarja entrar no ar (send_gc). */
+  texts?: { field: string; value: string }[];
   message_id?: string;
   message_data?: {
     sender_name: string;

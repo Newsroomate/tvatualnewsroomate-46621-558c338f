@@ -103,6 +103,49 @@ export const updateVmixText = async (
   }, settings);
 };
 
+export interface VmixGcMapping {
+  input: string;
+  line1Field: string;
+  line2Field?: string;
+}
+
+/** Preenche as linhas da tarja e coloca a entrada no ar na sobreposição do telejornal. */
+export const sendGcToAir = async (
+  settings: VmixSettings,
+  mapping: VmixGcMapping,
+  linha1: string,
+  linha2: string,
+): Promise<VmixResponse> => {
+  const texts = [{ field: mapping.line1Field, value: linha1 || '' }];
+  if (mapping.line2Field) texts.push({ field: mapping.line2Field, value: linha2 || '' });
+  const base = {
+    vmix_host: settings.vmix_host,
+    vmix_port: settings.vmix_port,
+    input_name: mapping.input,
+    overlay_number: settings.overlay_number || 1,
+  };
+
+  if (settings.connection_mode === 'bridge') {
+    return callVmixFunction({ action: 'send_gc', ...base, texts }, settings);
+  }
+
+  for (const text of texts) {
+    const filled = await callVmixFunction({ action: 'set_text', ...base, field_name: text.field, value: text.value }, settings);
+    if (!filled.success) return filled;
+  }
+  return callVmixFunction({ action: 'overlay_on', ...base }, settings);
+};
+
+/** Tira do ar a tarja da sobreposição do telejornal, mantendo o texto preenchido. */
+export const removeGcFromAir = async (settings: VmixSettings): Promise<VmixResponse> => {
+  return callVmixFunction({
+    action: 'overlay_off',
+    vmix_host: settings.vmix_host,
+    vmix_port: settings.vmix_port,
+    overlay_number: settings.overlay_number || 1,
+  }, settings);
+};
+
 export const updateVmixImage = async (
   settings: VmixSettings,
   fieldName: string,

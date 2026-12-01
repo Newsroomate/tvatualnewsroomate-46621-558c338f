@@ -21,6 +21,14 @@ export function buildVmixQueries(command: VmixCommand): string[] {
       return [make({ Function: 'SetText', Input: input, SelectedName: field, Value: command.value })];
     case 'set_image':
       return [make({ Function: 'SetImage', Input: input, SelectedName: field, Value: command.value })];
+    case 'send_gc':
+      // Preenche as linhas e só então coloca a tarja no ar, para o texto antigo nunca aparecer.
+      return [
+        ...(command.texts || [])
+          .filter((text) => text.field)
+          .map((text) => `${make({ Function: 'SetText', Input: input, SelectedName: text.field })}&Value=${encodeURIComponent(text.value ?? '')}`),
+        make({ Function: `OverlayInput${overlay}On`, Input: input }),
+      ];
     case 'overlay_on':
       return [make({ Function: `OverlayInput${overlay}On`, Input: input })];
     case 'overlay_off':
